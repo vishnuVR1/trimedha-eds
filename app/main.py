@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import config, design, generator, llm, preview, scanner
+from . import config, design, doctor, generator, llm, preview, scanner
 
 app = FastAPI(title="Trimedha")
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
@@ -76,8 +76,19 @@ def health():
 @app.post("/api/scan")
 def scan(body: ProjectBody):
     info = scanner.scan(scanner.open_project(body.path))
+    info["editor"] = doctor.is_editor_project(scanner.open_project(body.path))
     info["has_rules"] = bool(info.pop("project_rules"))
     return info
+
+
+class CheckBody(ProjectBody):
+    block: str = Field(min_length=1, max_length=60)
+    sample: str = Field("", max_length=50_000)
+
+
+@app.post("/api/check")
+async def check_block(body: CheckBody):
+    return await doctor.examine(scanner.open_project(body.path), body.block, body.sample.strip())
 
 
 def design_card(item: dict) -> dict:

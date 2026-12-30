@@ -64,6 +64,65 @@ function contentTable(plan) {
   return el('div', { className: 'table-scroll' }, el('table', {}, el('thead', {}, el('tr', {}, head)), body));
 }
 
+const STATUS = { pass: 'Passed', fail: 'Failed', warn: 'Review', skip: 'Not run' };
+
+function checkList(checks) {
+  return el('ul', { className: 'checks' }, ...checks.map((c) => el(
+    'li',
+    {},
+    el('b', { className: c.status, textContent: STATUS[c.status] }),
+    el('div', {}, c.label, ...c.messages.map((m) => el('small', { textContent: m }))),
+  )));
+}
+
+function blockReport(report) {
+  const count = (status) => report.checks.filter((c) => c.status === status).length;
+  const parts = [['fail', 'failed'], ['warn', 'to review'], ['skip', 'not run'], ['pass', 'passed']]
+    .filter(([status]) => count(status))
+    .map(([status, text]) => el('span', { className: status, textContent: `${count(status)} ${text}` }));
+  const node = el('details', { className: 'block', open: count('fail') > 0 }, el('summary', {}, el('h3', { textContent: report.block }), ...parts), checkList(report.checks));
+  const stress = report.checks.find((c) => c.id === 'stress');
+  if (stress?.status === 'skip' && stress.messages[0].includes('Paste sample')) {
+    const id = `sample-${report.block}`;
+    const area = el('textarea', { id, rows: 5, required: true, placeholder: `<div class="${report.block}">\n  <div><div>First cell</div><div>Second cell</div></div>\n</div>` });
+    node.append(el(
+      'form',
+      { onsubmit: async (e) => {
+        e.preventDefault();
+        const next = await busy(`Checking ${report.block}…`, () => api('check', { path: state.path, block: report.block, sample: area.value }));
+        if (next) { const fresh = blockReport(next); fresh.open = true; node.replaceWith(fresh); }
+      } },
+      el('label', { htmlFor: id, textContent: 'Sample content, as in the page source before the block loads' }),
+      area,
+      el('button', { textContent: 'Test with this content' }),
+    ));
+  }
+  return node;
+}
+
+/** Checks every block in the project, one at a time, without using an AI model. */
+async function checkBlocks(blocks) {
+  $('plan').replaceChildren();
+  $('draft').replaceChildren();
+  const title = el('h2', { textContent: 'Checking your blocks' });
+  const list = el('div');
+  $('health').replaceChildren(el('div', { className: 'sheet' }, title, el('p', { textContent: 'Each block runs in a real browser with empty fields, no items, many items and long words. No AI is used.' }), list));
+  const reports = [];
+  const done = await busy('Checking blocks…', () => blocks.reduce((queue, name, i) => queue.then(async () => {
+    title.textContent = `Checking ${name}, ${i + 1} of ${blocks.length}`;
+    const report = await api('check', { path: state.path, block: name });
+    reports.push(report);
+    list.append(blockReport(report));
+  }), Promise.resolve()).then(() => true));
+  const failing = reports.filter((r) => r.checks.some((c) => c.status === 'fail')).length;
+  if (!done) title.textContent = `Stopped after ${reports.length} of ${blocks.length} blocks`;
+  else title.textContent = failing ? `${failing} of ${blocks.length} blocks have problems` : `No failures in ${blocks.length} blocks`;
+  const rank = (r) => ['fail', 'warn'].findIndex((s) => r.checks.some((c) => c.status === s));
+  const order = (r) => (rank(r) < 0 ? 2 : rank(r));
+  const nodes = [...list.children];
+  list.append(...reports.map((r, i) => [order(r), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, i]) => nodes[i]));
+}
+
 function showDraft(run) {
   const { plan, files, checks } = run;
   const failed = checks.filter((c) => c.status === 'fail').length;
@@ -77,12 +136,7 @@ function showDraft(run) {
     history.append(el('li', { textContent: `Draft ${a.number}, ${f.label}: ${f.messages.slice(0, 3).join(' ')}` }));
   }));
 
-  const list = el('ul', { className: 'checks' }, ...checks.map((c) => el(
-    'li',
-    {},
-    el('b', { className: c.status, textContent: { pass: 'Passed', fail: 'Failed', warn: 'Review', skip: 'Not run' }[c.status] }),
-    el('div', {}, c.label, ...c.messages.map((m) => el('small', { textContent: m }))),
-  )));
+  const list = checkList(checks);
 
   const views = {
     Desktop: () => preview(''),
@@ -167,6 +221,7 @@ function showDraft(run) {
 
 function showPlan(plan) {
   state.plan = plan;
+  $('health').replaceChildren();
   $('draft').replaceChildren();
   const title = {
     new: 'New block',
@@ -226,6 +281,7 @@ $('project-form').addEventListener('submit', async (e) => {
   $('plan-form').querySelector('button.main').disabled = !info;
   $('plan').replaceChildren();
   $('draft').replaceChildren();
+  $('health').replaceChildren();
   if (!info) { $('inventory').replaceChildren(); return; }
   state.path = info.path;
   $('target').replaceChildren(
@@ -236,7 +292,8 @@ $('project-form').addEventListener('submit', async (e) => {
   const helpers = Object.values(info.helpers).flat().length;
   $('inventory').replaceChildren(
     el('p', { textContent: `${info.blocks.length} blocks: ${info.blocks.map((b) => b.name).join(', ')}` }),
-    el('p', { className: 'quiet', textContent: `${Object.keys(info.variables).length} CSS variables, ${helpers} helpers, ${info.has_rules ? 'AGENTS.md found' : 'no AGENTS.md'}` }),
+    el('p', { className: 'quiet', textContent: `${Object.keys(info.variables).length} CSS variables, ${helpers} helpers, ${info.has_rules ? 'AGENTS.md found' : 'no AGENTS.md'}, ${info.editor ? 'Universal Editor' : 'document'} authoring` }),
+    el('button', { type: 'button', textContent: 'Check these blocks', onclick: () => checkBlocks(info.blocks.map((b) => b.name)) }),
     info.tools.eslint && info.tools.stylelint ? '' : el('p', { textContent: 'Linters are not installed in this project. Run npm install there to turn those checks on.' }),
   );
 });

@@ -51,6 +51,7 @@ aside button.main { width: 100%; margin-top: 10px; }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
 #inventory { margin-top: 14px; font-size: 14px; }
+#inventory button { width: 100%; margin-bottom: 12px; }
 #message:empty { display: none; }
 #message.error { border-left: 4px solid var(--bad); background: var(--paper); padding: 12px 16px; }
 
@@ -74,6 +75,16 @@ ul.plain { margin: 0; padding-left: 20px; }
 .checks b.warn { color: #825600; }
 .checks b.skip { color: var(--muted); }
 .checks small { display: block; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+
+#health .sheet { margin-bottom: 28px; }
+.block { border-top: 1px solid var(--ink); padding: 14px 0; }
+.block h3 { margin: 0; display: inline; }
+.block summary { cursor: pointer; }
+.block summary span { color: var(--muted); font-size: 14px; margin-left: 10px; }
+.block summary span.fail { color: var(--bad); font-weight: 600; }
+.block summary span.warn { color: #825600; font-weight: 600; }
+.block .checks { margin-top: 10px; }
+.block textarea { font: 14px/1.5 var(--code); }
 
 [role="tablist"] { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 28px; border-bottom: 1px solid var(--ink); }
 [role="tab"] { border: 0; border-radius: 0; background: none; color: var(--ink); }

@@ -58,6 +58,25 @@ Set `LLM_PROVIDER` in `.env`, then restart.
 | `ollama` | Uses a local model, set in `OLLAMA_MODEL` |
 | `anthropic` | Uses the Claude API. Your requirement and parts of the project's code are sent to Anthropic |
 
+## Check the blocks you already have
+
+Scan a project and choose **Check these blocks**. This needs no AI model and changes nothing.
+
+![Results of a block check](docs/block-check.png)
+
+| Check | The problem it finds |
+|---|---|
+| Survives real author content | `decorate()` throws when a field is empty, when a new block has no items yet, or when a cell is missing. Names the field that causes it |
+| Shows everything the author typed | Text that the code silently drops |
+| Stays editable in Universal Editor | Rows and images replaced without `moveInstrumentation`, so they lose their link to the editor |
+| Set up correctly for Universal Editor | Block missing from the add menu, `npm run build:json` forgotten, a template name that loads another folder, missing models or filters, multi-value fields that are switched off |
+| Does not jump when images load | Missing space for images |
+| Light enough for a fast page | Heavy code and requests to other sites |
+
+In Universal Editor projects, the test content is built from the block's own component model, following Adobe's [content modeling rules](https://www.aem.live/developer/component-model-definitions). In document projects, paste sample content for the block. New drafts go through the same checks, and crashes go back to the model.
+
+Adobe's [`eslint-plugin-xwalk`](https://github.com/adobe-rnd/eslint-plugin-xwalk) already checks field names and cell counts in the model files. Use it too. Trimedha checks what happens when the block runs.
+
 ## Inputs
 
 | Input | How it works |
@@ -85,9 +104,11 @@ JavaScript syntax, default export, allowed imports that really exist, CSS scopin
 
 ## Limits
 
-- Document-based authoring only. No Universal Editor models yet.
 - The preview does not run `scripts/scripts.js`, so auto-blocks and automatic button styling are missing.
 - Nothing measures how closely a block matches its design. The "Compare with design" view is for you to judge.
+- Drafts for Universal Editor projects do not include the `_block.json` model yet.
+- Blocks that need live data, and models with multi-value fields, are reported as "Not run".
+- The editor check looks for the attributes Universal Editor relies on. It does not open Universal Editor itself.
 - `header`, `footer`, `fragment` and `widget` cannot be changed, because they load other pages.
 - The effect on existing pages is the model's judgement, not a test against your real pages.
 - The browser check does not click through the block or run a full accessibility audit.
@@ -106,6 +127,8 @@ python -m pytest
 app/scanner.py     reads the project
 app/generator.py   prompts, plan cleaning, draft and repair loop
 app/validator.py   all checks
+app/doctor.py      checks for existing blocks and their models
+app/stress.py      runs a block with difficult content
 app/preview.py     sandboxed preview page
 app/design.py      screenshots and Figma frames
 app/llm.py         Ollama and Claude API

@@ -28,7 +28,7 @@ FILE_SHAPE = """Reply with exactly these three sections and nothing else:
 === html ===
 (sample content as EDS delivers it BEFORE decoration: <div class="NAME"> containing one div per row,
 each containing one div per cell. Realistic text. For images use
-<picture><img src="./media_sample.svg" alt="..."></picture>)"""
+<picture><img src="./media_sample.svg" alt="..." width="800" height="600"></picture>)"""
 
 
 def _project_text(info: dict) -> str:

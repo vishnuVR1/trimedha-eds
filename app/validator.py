@@ -137,6 +137,8 @@ def check_content(html, plan):
     want = [plan["name"]] + ([plan["variant"]] if plan["variant"] else [])
     if len(tree.roots) != 1 or tree.roots[0].split() != want:
         problems.append(f"Sample content must be one <div class=\"{' '.join(want)}\">.")
+    if plan.get("loose"):
+        return judge("content", "Sample content", problems or ([] if tree.rows else ["Sample content has no rows."]))
     sizes = {len(r["cells"]) for r in plan["rows"]}
     if not tree.rows:
         problems.append("Sample content has no rows.")
@@ -287,6 +289,10 @@ async def run(root, info, plan, files, baseline=None):
         *await asyncio.gather(check_eslint(root, name, files["js"]), check_stylelint(root, name, files["css"]),
                               check_browser(root, plan, files)),
     ]
+    from . import doctor, stress  # imported here because both use this module
+    if all(c["status"] != "fail" for c in checks if c["id"] in ("syntax", "contract", "content", "browser")):
+        checks += await stress.check(root, plan, files, editor=doctor.is_editor_project(root))
+    checks.append(doctor.check_weight(files["js"], files["css"]))
     if plan["decision"] in ("change", "variant"):
         checks.insert(6, check_variants(files["css"], name, info))
     return [_forgive(c, baseline or {}) for c in checks]

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trimedha</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside>
+    <h1>Trimedha</h1>
+    <p id="model" class="quiet"></p>
+    <form id="project-form">
+      <label for="path">EDS project folder</label>
+      <div class="inline">
+        <input id="path" required autocomplete="off" spellcheck="false" placeholder="~/code/my-eds-site">
+        <button>Scan</button>
+      </div>
+    </form>
+    <div id="inventory" aria-live="polite"></div>
+    <form id="plan-form">
+      <label for="target">Start from</label>
+      <select id="target"><option value="">A new block</option></select>
+
+      <label for="requirement" id="requirement-label">What should the block do?</label>
+      <textarea id="requirement" rows="7" required minlength="10" placeholder="Show customer quotes with a photo, name and job title. Three across on desktop, one on mobile."></textarea>
+
+      <fieldset>
+        <legend>Design (optional, up to 3)</legend>
+        <div class="inline">
+          <input id="figma" type="url" aria-label="Figma frame link" placeholder="Figma frame link">
+          <button id="figma-add" type="button">Add</button>
+        </div>
+        <label for="shots" class="upload">Or choose screenshots, or paste one</label>
+        <input id="shots" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+        <ul id="designs"></ul>
+      </fieldset>
+      <button class="main" disabled>Draft the content model</button>
+    </form>
+  </aside>
+  <main>
+    <p id="message" role="status"></p>
+    <section id="plan"></section>
+    <section id="draft"></section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
